@@ -1,0 +1,60 @@
+name: Deployment Checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    name: Docker image and Kubernetes deployment
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t secure-rag-assistant:latest .
+
+      - name: Run tests in the image
+        run: |
+          docker run --rm -e GEMINI_API_KEY=unused \
+            -v "$PWD/tests:/app/tests:ro" \
+            secure-rag-assistant:latest python -m pytest -p no:cacheprovider
+
+      - name: Create a temporary cluster
+        run: |
+          kind create cluster --wait 2m
+          kind load docker-image secure-rag-assistant:latest
+
+      - name: Deploy
+        run: |
+          kubectl apply -f k8s/namespace.yaml
+          kubectl -n secure-rag-assistant create secret generic gemini-api-key \
+            --from-literal=GEMINI_API_KEY=unused
+          kubectl apply -k k8s
+          kubectl -n secure-rag-assistant rollout status deployment/secure-rag-assistant --timeout=5m
+
+      - name: Check the service responds
+        run: |
+          kubectl -n secure-rag-assistant port-forward service/secure-rag-assistant 8501:80 &
+          curl --fail --retry 10 --retry-connrefused --retry-delay 2 http://localhost:8501/_stcore/health
+
+      - name: Show details on failure
+        if: failure()
+        run: |
+          kubectl -n secure-rag-assistant describe pods
+          kubectl -n secure-rag-assistant logs deployment/secure-rag-assistant --tail=100
+
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+      - run: terraform test

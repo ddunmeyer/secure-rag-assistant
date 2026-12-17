@@ -1,0 +1,4 @@
+# Only the files the image needs. Keeps .env and other secrets out of the build.
+*
+!requirements.txt
+!*.py
