@@ -1,8 +1,9 @@
-# LangChain CLI — uses the same pipeline as streamlit run app.py
-#
-# Usage:
-#   python langchain_demo.py "What is Python?"
-#   python langchain_demo.py   # interactive prompts
+"""Command-line interface to the same pipeline as the Streamlit app.
+
+Usage:
+    python langchain_demo.py "What is Python?"
+    python langchain_demo.py          # runs two sample questions
+"""
 
 import sys
 

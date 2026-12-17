@@ -1,9 +1,8 @@
-# langchain_engine.py
-# -------------------
-# LangChain components used by the production RAG pipeline.
-#
-# Replaces direct google-genai + manual Chroma calls in the main app path.
-# Weekly modules (security, filters, monitoring, workflow) still wrap this engine.
+"""LangChain components used by the RAG pipeline.
+
+Provides embeddings, the Chroma vector store, the Gemini chat model, the LCEL
+answer chain and the LangGraph ReAct agent.
+"""
 
 from __future__ import annotations
 
@@ -198,8 +197,6 @@ def get_react_agent():
     if _react_agent is not None:
         return _react_agent
 
-    vectorstore = get_vectorstore()
-
     @tool
     def search_knowledge_base(query: str) -> str:
         """Search the tech docs knowledge base for facts about Python, ML, RAG, and AI."""
@@ -212,7 +209,7 @@ def get_react_agent():
         get_llm(),
         tools=[search_knowledge_base],
         prompt=(
-            "You are a helpful assistant for a RAG learning project. "
+            "You are a helpful assistant for a technical knowledge base. "
             "Use search_knowledge_base before answering factual questions. "
             "If the knowledge base does not contain the answer, say so clearly. "
             "Do not invent facts."

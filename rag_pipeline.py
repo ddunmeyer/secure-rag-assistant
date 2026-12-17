@@ -1,10 +1,13 @@
-# rag_pipeline.py
-# ---------------
-# Orchestrates the LangChain-backed RAG pipeline and weekly feature modules.
+"""RAG pipeline orchestration.
+
+Connects input validation, compliance tagging, retrieval, generation and
+monitoring around the LangChain engine.
+"""
 
 import re
 
 from config import (
+    ENABLE_COMPLIANCE_LOGGING,
     ENABLE_HALLUCINATION_CHECK,
     ENABLE_QUERY_REWRITING,
     ENABLE_RESTRICTED_TOPIC_CHECKS,
@@ -220,62 +223,13 @@ def run_rag(query, conversation_history=None):
     }
 
 
-def get_feature_status():
-    """Auto-detect implemented weekly features for the Streamlit sidebar."""
-    from conversation import ConversationHistory
-    from monitoring import calculate_confidence
-    from filters import filter_by_threshold
-    from workflow import rewrite_query
-    from security import BLOCKED_PATTERNS, validate_input
-    import inspect
-
-    _h = ConversationHistory()
-    _h.messages = [{"role": "user", "content": "test"}]
-    week11 = _h.get_formatted_history() != ""
-
-    week12 = (
-        len(BLOCKED_PATTERNS) > 0
-        and validate_input("contact me at test@example.com", check_injection=False)[0] is False
-    )
-
-    week13 = calculate_confidence([0.5]) != 0.0
-
-    _filtered, _ = filter_by_threshold(["a", "b"], [0.3, 1.5], threshold=1.0)
-    week14 = len(_filtered) == 1
-
-    week15 = "placeholder" not in inspect.getsource(rewrite_query)
-
-    week17 = validate_input("contact me at test@example.com", check_injection=False)[0] is False
-
-    try:
-        from langchain_engine import get_vectorstore
-
-        langchain_ready = get_vectorstore() is not None
-    except Exception:
-        langchain_ready = False
-
-    from compliance import classify_text, redact_for_log, DataSource, Sensitivity
-
-    sample_meta = classify_text("hello", DataSource.USER_INPUT)
-    week18 = (
-        sample_meta.sensitivity == Sensitivity.PUBLIC
-        and "[REDACTED]" in redact_for_log("contact test@example.com")
-    )
-
-    from pathlib import Path
-
-    week19 = Path("tests/test_basic.py").exists() and Path(
-        ".github/workflows/tests.yml"
-    ).exists()
-
+def get_active_controls():
+    """Return each safety and quality control with its current on/off state."""
     return {
-        "Week 11 — Conversation context": week11,
-        "Week 12 — Input security": week12,
-        "Week 13 — Hallucination monitoring": week13,
-        "Week 14 — Filtering & fallbacks": week14,
-        "Week 15 — Query rewriting": week15,
-        "Week 15.5 — LangChain pipeline": langchain_ready,
-        "Week 17 — Data protection": week17,
-        "Week 18 — Compliance tagging & redaction": week18,
-        "Week 19 — Tests & CI/CD": week19,
+        "Input validation and injection blocking": True,
+        "PII and secret blocking": ENABLE_SENSITIVE_DATA_CHECKS,
+        "Restricted-topic guardrails": ENABLE_RESTRICTED_TOPIC_CHECKS,
+        "Redacted audit logging": ENABLE_COMPLIANCE_LOGGING,
+        "Query rewriting": ENABLE_QUERY_REWRITING,
+        "Hallucination check": ENABLE_HALLUCINATION_CHECK,
     }
