@@ -18,3 +18,10 @@ chroma_db_langchain/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Terraform state and variables (can contain sensitive values)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
