@@ -1,6 +1,7 @@
 # Secure RAG Assistant
 
 [![Tests](https://github.com/ddunmeyer/secure-rag-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/ddunmeyer/secure-rag-assistant/actions/workflows/tests.yml)
+[![Deployment Checks](https://github.com/ddunmeyer/secure-rag-assistant/actions/workflows/deployment.yml/badge.svg)](https://github.com/ddunmeyer/secure-rag-assistant/actions/workflows/deployment.yml)
 
 A retrieval-augmented generation (RAG) assistant with security controls at each stage of the pipeline. Questions are validated before they reach the model, sensitive data is tagged and redacted, weak retrieval results are filtered out, and answers can be checked against their sources.
 
@@ -15,6 +16,7 @@ Built with Python, LangChain, LangGraph, ChromaDB, SentenceTransformers, Google 
 - **Answer monitoring:** sources and a confidence score with each answer, plus an optional LLM-as-judge hallucination check.
 - **Two generation modes:** a LangChain LCEL chain (default) or a LangGraph ReAct agent that decides when to search.
 - **Automated tests:** 16 unit and safety tests run in GitHub Actions on every push, with no live LLM calls.
+- **Deployment:** a non-root Docker image, Kubernetes manifests, a Jenkins pipeline and Terraform for AWS.
 
 ## How it works
 
@@ -53,6 +55,50 @@ The app opens at `http://localhost:8501`. To use the command line instead:
 ```bash
 python langchain_demo.py "What is Python?"
 ```
+
+## Deployment
+
+### Docker
+
+With your key in `.env`:
+
+```bash
+docker compose up --build
+```
+
+The container runs as an unprivileged user with a read-only file system and no Linux capabilities. The embedding model is built into the image, and `.env` is never copied into it.
+
+### Kubernetes
+
+Works on Docker Desktop or any cluster that can pull the image. Set your registry and tag in `k8s/kustomization.yaml` if the image is not local.
+
+```bash
+docker build -t secure-rag-assistant:latest .
+kubectl apply -f k8s/namespace.yaml
+kubectl -n secure-rag-assistant create secret generic gemini-api-key --from-env-file=.env
+kubectl apply -k k8s
+kubectl -n secure-rag-assistant port-forward service/secure-rag-assistant 8501:80
+```
+
+The namespace enforces the Kubernetes `restricted` pod security standard.
+
+### Jenkins
+
+The `Jenkinsfile` builds the image, runs the tests inside it and scans it with Trivy. Critical vulnerabilities that have a fix stop the build. With the `DEPLOY` option on, the main branch is also published and rolled out to Kubernetes. Required plugins and credentials are listed at the top of the file.
+
+### AWS with Terraform
+
+`terraform/` defines an ECS Fargate service behind a load balancer, with an ECR repository. The Gemini key stays in Secrets Manager and is passed by reference, so it never appears in Terraform state.
+
+```bash
+cd terraform
+cp terraform.tfvars.example terraform.tfvars     # then edit the values
+terraform init
+terraform apply -target=aws_ecr_repository.app   # then push the image to repository_url
+terraform apply
+```
+
+The app has no login, so access is limited to the IP ranges you list, and opening it to everyone is rejected. Set `certificate_arn` to serve HTTPS. These resources cost money while they run; `terraform destroy` removes them.
 
 ## Configuration
 
@@ -99,7 +145,9 @@ python -m pytest
 | `tests/test_basic.py` | Redaction, tagging, input validation, filtering, conversation formatting |
 | `tests/test_safety.py` | PII and injection blocking through the full pipeline, redacted errors |
 
-Live Gemini responses, the Streamlit interface and embedding quality are not covered by the automated tests.
+A second workflow, `deployment.yml`, builds the image, runs the tests inside it, deploys it to a temporary Kubernetes cluster and checks that it responds. It also validates the Terraform configuration against a mocked AWS provider.
+
+Live Gemini responses, the Streamlit interface, embedding quality and live AWS deployment are not covered by the automated checks.
 
 ## Project structure
 
@@ -117,6 +165,10 @@ Live Gemini responses, the Streamlit interface and embedding quality are not cov
 | `data_loader.py` | Sample knowledge base |
 | `config.py` | Settings |
 | `langchain_demo.py` | Command-line interface |
+| `Dockerfile`, `docker-compose.yml` | Container image and local run |
+| `k8s/` | Kubernetes manifests |
+| `Jenkinsfile` | Build, test, scan and deploy pipeline |
+| `terraform/` | AWS infrastructure |
 
 ## Limitations
 
