@@ -1,4 +1,4 @@
-"""Unit tests for deterministic RAG app helpers (Week 19)."""
+"""Unit tests for deterministic RAG app helpers."""
 
 from compliance import (
     DataSource,

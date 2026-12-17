@@ -1,14 +1,13 @@
-# security.py
-# -----------
-# Input validation and data-protection checks for the RAG app.
-#
-# Validates at the system boundary — before user text reaches the vector store
-# or an external LLM API. Covers two concerns in one module:
-#
-#   1. Security  — prompt injection, abuse, malformed input (Week 12)
-#   2. Compliance — PII, secrets, optional topic guardrails (Week 17)
-#
-# OWASP LLM guidance: treat all user input as untrusted and validate early.
+"""Input validation and data protection.
+
+Validates at the system boundary, before user text reaches the vector store or
+an external LLM API:
+
+1. Security: prompt injection, abuse and malformed input.
+2. Data protection: PII, secrets and optional topic guardrails.
+
+Follows OWASP LLM guidance: treat all user input as untrusted and validate early.
+"""
 
 from __future__ import annotations
 
@@ -99,9 +98,6 @@ RESTRICTED_TOPIC_PATTERNS: dict[str, re.Pattern[str]] = {
         r"(?i)\b(diagnose|prescription|medical advice|what medicine should i take)\b"
     ),
 }
-
-# Backward-compatible alias used by get_feature_status().
-BLOCKED_PATTERNS = list(INJECTION_PATTERNS)
 
 
 # ---------------------------------------------------------------------------

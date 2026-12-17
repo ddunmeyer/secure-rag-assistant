@@ -1,17 +1,10 @@
-# data_loader.py
-# --------------
-# This file contains the sample documents that our RAG app will search over.
-#
-# In a real application, you might load documents from a database, PDF files,
-# or a web API. For this project, we use a hardcoded list to keep things simple
-# and focus on learning the RAG concepts rather than data management.
-#
-# We've chosen short paragraphs on CS and AI topics so the content is
-# relevant and interesting for students learning about these technologies.
+"""Sample knowledge base.
 
+A static set of short public reference texts on Python, machine learning,
+databases, APIs and AI. Replace get_documents() to index another source.
+"""
 
-# A list of short paragraphs covering various tech topics.
-# These are the "documents" that will be stored in our vector database.
+# Documents indexed into the vector store.
 SAMPLE_DOCUMENTS = [
     # Python
     "Python is a high-level programming language known for its clean, readable syntax. "
@@ -244,19 +237,3 @@ def get_documents():
         A list of strings, each being a document to store in the vector database.
     """
     return SAMPLE_DOCUMENTS
-
-
-def generate_ids(documents):
-    """
-    Generate a unique ID string for each document.
-
-    ChromaDB requires each document to have a unique string ID.
-    We simply use "doc_0", "doc_1", etc.
-
-    Args:
-        documents: The list of documents to generate IDs for.
-
-    Returns:
-        A list of ID strings like ["doc_0", "doc_1", ...].
-    """
-    return [f"doc_{i}" for i in range(len(documents))]

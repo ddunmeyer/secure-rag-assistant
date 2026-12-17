@@ -1,4 +1,4 @@
-"""Safety-critical tests — must fail if compliance or security logic breaks (Week 19)."""
+"""Safety-critical tests — must fail if compliance or security logic breaks."""
 
 from compliance import redact_for_log
 from filters import handle_api_error

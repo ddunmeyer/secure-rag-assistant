@@ -1,19 +1,7 @@
-# app.py
-# ------
-# This is the main entry point for our RAG application.
-# It creates the Streamlit web interface that users interact with.
-#
-# Streamlit is a Python library that turns a Python script into a web app.
-# It handles all the HTML, CSS, and JavaScript for you — you just write Python.
-#
-# Why is the UI in a separate file?
-# Keeping the UI separate from the logic makes the code easier to maintain.
-# If we want to change how the app looks, we only edit app.py.
-# If we want to improve the search algorithm, we edit the logic files.
-# This is called "separation of concerns" — each file has one job.
+"""Streamlit interface for the Secure RAG Assistant."""
 
 import streamlit as st
-from rag_pipeline import initialize_vector_store, run_rag, get_feature_status
+from rag_pipeline import initialize_vector_store, run_rag, get_active_controls
 from conversation import ConversationHistory
 from config import GEMINI_MODEL, RAG_MODE
 from security import get_security_notice
@@ -28,8 +16,9 @@ def build_conversation_history(chat_messages):
             history.add_message(msg["role"], msg["content"])
     return history
 
+
 # --- Page Configuration ---
-# This must be the FIRST Streamlit command called in the script.
+# Must be the first Streamlit call in the script.
 st.set_page_config(
     page_title="Secure RAG Assistant",
     page_icon="🔍",
@@ -37,19 +26,15 @@ st.set_page_config(
 )
 
 # --- Initialize Session State ---
-# Streamlit re-runs the entire script on every user interaction (like a button click).
-# "Session state" lets us persist data between re-runs, like a conversation history.
+# Streamlit re-runs the script on every interaction; session state persists between runs.
 if "store_initialized" not in st.session_state:
     st.session_state.store_initialized = False
     st.session_state.doc_count = 0
 
 if "chat_messages" not in st.session_state:
-    # This list stores messages for display purposes in the chat UI
     st.session_state.chat_messages = []
 
 # --- Initialize Vector Store (once per session) ---
-# We only load and embed documents on the very first run.
-# After that, the vector store stays in memory for the whole session.
 if not st.session_state.store_initialized:
     with st.spinner("Loading knowledge base... (this may take a moment the first time)"):
         doc_count = initialize_vector_store()
@@ -58,7 +43,7 @@ if not st.session_state.store_initialized:
 
 # --- Sidebar ---
 with st.sidebar:
-    st.title("RAG App")
+    st.title("Secure RAG Assistant")
     st.divider()
 
     st.subheader("System Info")
@@ -86,19 +71,9 @@ with st.sidebar:
 
     st.divider()
 
-    # --- Weekly Progress Panel ---
-    # This panel auto-detects which features you've implemented.
-    # It updates live as you complete each week's TODOs.
-    st.subheader("Your Progress")
-    status = get_feature_status()
-    for feature, done in status.items():
-        if done is True:
-            st.success(f"✅ {feature}", icon=None)
-        elif done is False:
-            st.warning(f"⬜ {feature} — not yet implemented", icon=None)
-        else:
-            # None = can't auto-detect, prompt manual check
-            st.info(f"🔲 {feature} — verify manually", icon=None)
+    st.subheader("Active Controls")
+    for control, enabled in get_active_controls().items():
+        st.write(f"{'🟢' if enabled else '⚪'} {control}")
 
     st.divider()
     st.caption(get_security_notice())
@@ -109,7 +84,6 @@ st.title("Secure RAG Assistant")
 st.caption("Ask questions about Python, machine learning, databases, and AI concepts")
 
 # --- Display Chat History ---
-# Loop through all previous messages and render them in chat bubbles
 for message in st.session_state.chat_messages:
     with st.chat_message(message["role"]):
         st.write(message["content"])
@@ -153,7 +127,6 @@ for message in st.session_state.chat_messages:
                     st.json(compliance)
 
 # --- Query Input ---
-# st.chat_input shows a text box pinned to the bottom of the page
 query = st.chat_input("Ask a question about tech topics...")
 
 if query:
@@ -225,5 +198,3 @@ if query:
         "grounding": result["grounding"],
         "compliance": result.get("compliance", {}),
     })
-
-    # Note: conversation history for the next turn comes from chat_messages above

@@ -1,10 +1,9 @@
-# compliance.py
-# --------------
-# Week 18 — metadata tagging and automated redaction for compliance-aware RAG.
-#
-# Labels data with sensitivity, type, and source metadata so downstream controls
-# (logging, model calls, storage) can treat sensitive information differently.
-# Redaction is applied before logs, debug output, and optional pre-model sends.
+"""Metadata tagging and automated redaction.
+
+Labels data with sensitivity, type and source so downstream controls (logging,
+model calls, storage) can treat sensitive information differently. Redaction is
+applied before logs, debug output and error messages.
+"""
 
 from __future__ import annotations
 
@@ -21,7 +20,7 @@ from security import (
     redact_sensitive_text,
 )
 
-COMPLIANCE_VERSION = "week18-v1"
+COMPLIANCE_VERSION = "1.0"
 
 logger = logging.getLogger("rag.compliance")
 
@@ -55,7 +54,7 @@ class DataSource(str, Enum):
     MODEL_OUTPUT = "model_output"
 
 
-# Patterns beyond the Week 12/17 security module.
+# Patterns in addition to those in security.py.
 PHI_PATTERNS: dict[str, re.Pattern[str]] = {
     "medical_record": re.compile(
         r"(?i)\b(patient id|diagnosis|prescription|medical record|hipaa)\b"
@@ -98,8 +97,8 @@ def classify_text(text: str, source: DataSource) -> DataMetadata:
     """
     Assign metadata tags based on pattern matches.
 
-    Not a full data-classification engine — consistent labeling for demo SOC 2-style
-    controls and audit trails.
+    Rule-based labeling for consistent handling and audit trails, not a full
+    data-classification engine.
     """
     tags: list[str] = []
     sensitivity = Sensitivity.PUBLIC

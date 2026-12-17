@@ -1,2 +1,0 @@
-# Merged into requirements.txt — LangChain is part of the main app.
--r requirements.txt
